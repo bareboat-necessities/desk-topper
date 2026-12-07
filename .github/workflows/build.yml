@@ -2,248 +2,77 @@ name: build
 
 on:
   push:
-    branches: ["**"]
-    tags: ["v*"]
+    branches: [main]
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  linux-amd64:
-    name: linux (amd64)
-    runs-on: ubuntu-latest
+  deb:
+    name: deb ${{ matrix.distro }} ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { distro: bookworm, arch: amd64, runner: ubuntu-24.04, platform: linux/amd64 }
+          - { distro: trixie, arch: amd64, runner: ubuntu-24.04, platform: linux/amd64 }
+          - { distro: bookworm, arch: arm64, runner: ubuntu-24.04-arm, platform: linux/arm64 }
+          - { distro: trixie, arch: arm64, runner: ubuntu-24.04-arm, platform: linux/arm64 }
+          # 32-bit Raspberry Pi OS on Pi 2 and newer (ARMv7), emulated
+          - { distro: bookworm, arch: armhf, runner: ubuntu-24.04, platform: linux/arm/v7 }
+          - { distro: trixie, arch: armhf, runner: ubuntu-24.04, platform: linux/arm/v7 }
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Compute artifact tag
-        run: |
-          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
-            echo "ARTIFACT_TAG=${GITHUB_REF_NAME}" >> "$GITHUB_ENV"
-            echo "DEB_VERSION=${GITHUB_REF_NAME#v}-1" >> "$GITHUB_ENV"
-          else
-            echo "ARTIFACT_TAG=sha-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
-            echo "DEB_VERSION=0.0.0+sha${GITHUB_SHA::7}-1" >> "$GITHUB_ENV"
-          fi
-          echo "DEB_ARCH=$(dpkg --print-architecture)" >> "$GITHUB_ENV"
-
-      - name: Install deps
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            meson ninja-build pkg-config \
-            libgtkmm-3.0-dev libfontconfig1-dev \
-            curl unzip python3 \
-            dpkg-dev fakeroot apt-utils
-
-      - name: Fetch Font Awesome (Free)
-        run: |
-          chmod +x scripts/fetch-fontawesome.sh
-          ./scripts/fetch-fontawesome.sh
-
-      - name: Build (release)
-        run: |
-          meson setup build --buildtype=release
-          meson compile -C build
-
-      - name: Package
-        run: |
-          set -euo pipefail
-          rm -rf dist
-          mkdir -p dist/share/desk-topper/fonts dist/share/desk-topper/assets
-          cp -f build/desk-topper dist/
-          cp -f assets/fonts/*.ttf dist/share/desk-topper/fonts/
-          cp -f assets/desk-topper.json dist/share/desk-topper/desk-topper.json
-          cp -f assets/desk-topper.json dist/share/desk-topper/assets/desk-topper.json
-          tar -czf desk-topper-${{ env.ARTIFACT_TAG }}-linux-amd64.tar.gz -C dist .
-
-      - name: Package (Debian .deb)
-        run: |
-          set -euo pipefail
-
-          PKG="desk-topper"
-          STAGE="debian/${PKG}"
-
-          rm -rf debian
-          install -d \
-            "$STAGE/DEBIAN" \
-            "$STAGE/usr/bin" \
-            "$STAGE/usr/share/${PKG}/fonts" \
-            "$STAGE/usr/share/${PKG}/assets" \
-            "$STAGE/usr/share/doc/$PKG"
-
-          install -m 0755 build/desk-topper "$STAGE/usr/bin/desk-topper"
-          install -m 0644 assets/fonts/*.ttf "$STAGE/usr/share/${PKG}/fonts/"
-          install -m 0644 assets/desk-topper.json "$STAGE/usr/share/${PKG}/desk-topper.json"
-          install -m 0644 assets/desk-topper.json "$STAGE/usr/share/${PKG}/assets/desk-topper.json"
-          [ -f README.md ] && install -m 0644 README.md "$STAGE/usr/share/doc/$PKG/README.md" || true
-          [ -f LICENSE ] && install -m 0644 LICENSE "$STAGE/usr/share/doc/$PKG/copyright" || true
-
-          SIZE_KB="$(du -sk "$STAGE/usr" | awk '{print $1}')"
-
-          cat > debian/control <<EOF
-          Source: $PKG
-          Section: utils
-          Priority: optional
-          Maintainer: ${GITHUB_REPOSITORY} <noreply@github.com>
-          Standards-Version: 4.6.2
-
-          Package: $PKG
-          Architecture: any
-          Depends: \${shlibs:Depends}, \${misc:Depends}
-          Description: desk-topper GTK application
-           Tile-based application launcher desktop for GTK.
-          EOF
-
-          DEPENDS="$(dpkg-shlibdeps --ignore-missing-info -O -p"$PKG" \
-            -S"$STAGE" \
-            -e "$STAGE/usr/bin/desk-topper" | sed -n 's/^shlibs:Depends=//p')"
-          [ -n "$DEPENDS" ] || DEPENDS="libc6"
-
-          cat > "$STAGE/DEBIAN/control" <<EOF
-          Package: $PKG
-          Version: ${DEB_VERSION}
-          Section: utils
-          Priority: optional
-          Architecture: ${DEB_ARCH}
-          Maintainer: ${GITHUB_REPOSITORY} <noreply@github.com>
-          Depends: $DEPENDS
-          Installed-Size: $SIZE_KB
-          Homepage: https://github.com/${GITHUB_REPOSITORY}
-          Description: desk-topper GTK application
-           Tile-based application launcher desktop for GTK.
-          EOF
-
-          fakeroot dpkg-deb --build "$STAGE" "${PKG}_${DEB_VERSION}_${DEB_ARCH}.deb"
-
-      - name: Upload artifact
-        uses: actions/upload-artifact@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          name: linux-amd64
-          path: |
-            desk-topper-${{ env.ARTIFACT_TAG }}-linux-amd64.tar.gz
-            desk-topper_${{ env.DEB_VERSION }}_${{ env.DEB_ARCH }}.deb
+          persist-credentials: false
 
-  linux-arm64:
-    name: linux (arm64)
-    runs-on: ubuntu-24.04-arm
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Compute artifact tag
-        run: |
-          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
-            echo "ARTIFACT_TAG=${GITHUB_REF_NAME}" >> "$GITHUB_ENV"
-            echo "DEB_VERSION=${GITHUB_REF_NAME#v}-1" >> "$GITHUB_ENV"
-          else
-            echo "ARTIFACT_TAG=sha-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
-            echo "DEB_VERSION=0.0.0+sha${GITHUB_SHA::7}-1" >> "$GITHUB_ENV"
-          fi
-          echo "DEB_ARCH=$(dpkg --print-architecture)" >> "$GITHUB_ENV"
-
-      - name: Install deps
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            meson ninja-build pkg-config \
-            libgtkmm-3.0-dev libfontconfig1-dev \
-            curl unzip python3 \
-            dpkg-dev fakeroot apt-utils
-
-      - name: Fetch Font Awesome (Free)
-        run: |
-          chmod +x scripts/fetch-fontawesome.sh
-          ./scripts/fetch-fontawesome.sh
-
-      - name: Build (release)
-        run: |
-          meson setup build --buildtype=release
-          meson compile -C build
-
-      - name: Package
-        run: |
-          set -euo pipefail
-          rm -rf dist
-          mkdir -p dist/share/desk-topper/fonts dist/share/desk-topper/assets
-          cp -f build/desk-topper dist/
-          cp -f assets/fonts/*.ttf dist/share/desk-topper/fonts/
-          cp -f assets/desk-topper.json dist/share/desk-topper/desk-topper.json
-          cp -f assets/desk-topper.json dist/share/desk-topper/assets/desk-topper.json
-          tar -czf desk-topper-${{ env.ARTIFACT_TAG }}-linux-arm64.tar.gz -C dist .
-
-      - name: Package (Debian .deb)
-        run: |
-          set -euo pipefail
-
-          PKG="desk-topper"
-          STAGE="debian/${PKG}"
-
-          rm -rf debian
-          install -d \
-            "$STAGE/DEBIAN" \
-            "$STAGE/usr/bin" \
-            "$STAGE/usr/share/${PKG}/fonts" \
-            "$STAGE/usr/share/${PKG}/assets" \
-            "$STAGE/usr/share/doc/$PKG"
-
-          install -m 0755 build/desk-topper "$STAGE/usr/bin/desk-topper"
-          install -m 0644 assets/fonts/*.ttf "$STAGE/usr/share/${PKG}/fonts/"
-          install -m 0644 assets/desk-topper.json "$STAGE/usr/share/${PKG}/desk-topper.json"
-          install -m 0644 assets/desk-topper.json "$STAGE/usr/share/${PKG}/assets/desk-topper.json"
-          [ -f README.md ] && install -m 0644 README.md "$STAGE/usr/share/doc/$PKG/README.md" || true
-          [ -f LICENSE ] && install -m 0644 LICENSE "$STAGE/usr/share/doc/$PKG/copyright" || true
-
-          SIZE_KB="$(du -sk "$STAGE/usr" | awk '{print $1}')"
-
-          cat > debian/control <<EOF
-          Source: $PKG
-          Section: utils
-          Priority: optional
-          Maintainer: ${GITHUB_REPOSITORY} <noreply@github.com>
-          Standards-Version: 4.6.2
-
-          Package: $PKG
-          Architecture: any
-          Depends: \${shlibs:Depends}, \${misc:Depends}
-          Description: desk-topper GTK application
-           Tile-based application launcher desktop for GTK.
-          EOF
-
-          DEPENDS="$(dpkg-shlibdeps --ignore-missing-info -O -p"$PKG" \
-            -S"$STAGE" \
-            -e "$STAGE/usr/bin/desk-topper" | sed -n 's/^shlibs:Depends=//p')"
-          [ -n "$DEPENDS" ] || DEPENDS="libc6"
-
-          cat > "$STAGE/DEBIAN/control" <<EOF
-          Package: $PKG
-          Version: ${DEB_VERSION}
-          Section: utils
-          Priority: optional
-          Architecture: ${DEB_ARCH}
-          Maintainer: ${GITHUB_REPOSITORY} <noreply@github.com>
-          Depends: $DEPENDS
-          Installed-Size: $SIZE_KB
-          Homepage: https://github.com/${GITHUB_REPOSITORY}
-          Description: desk-topper GTK application
-           Tile-based application launcher desktop for GTK.
-          EOF
-
-          fakeroot dpkg-deb --build "$STAGE" "${PKG}_${DEB_VERSION}_${DEB_ARCH}.deb"
-
-      - name: Upload artifact
-        uses: actions/upload-artifact@v4
+      - name: Set up QEMU
+        if: matrix.arch == 'armhf'
+        uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3
         with:
-          name: linux-arm64
+          platforms: arm
+
+      - name: Build package
+        env:
+          DEBIAN_SUITE: ${{ matrix.distro }}
+          DEBIAN_ARCHITECTURE: ${{ matrix.arch }}
+          BUILD_PLATFORM: ${{ matrix.platform }}
+        run: |
+          docker run --rm --platform "$BUILD_PLATFORM" \
+            -v "$PWD":/src -w /src \
+            -e DEBIAN_SUITE -e DEBIAN_ARCHITECTURE -e GITHUB_SHA \
+            -e SOURCE_DATE_EPOCH="$(git show -s --format=%ct HEAD)" \
+            "debian:$DEBIAN_SUITE" ci/build-deb.sh
+
+      - name: Install and smoke-test in a clean container
+        env:
+          DEBIAN_SUITE: ${{ matrix.distro }}
+          BUILD_PLATFORM: ${{ matrix.platform }}
+        run: |
+          docker run --rm --platform "$BUILD_PLATFORM" \
+            -v "$PWD":/src -w /src \
+            "debian:$DEBIAN_SUITE" ci/test-deb.sh ./dist/desk-topper_*.deb
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: desk-topper_${{ matrix.distro }}_${{ matrix.arch }}
           path: |
-            desk-topper-${{ env.ARTIFACT_TAG }}-linux-arm64.tar.gz
-            desk-topper_${{ env.DEB_VERSION }}_${{ env.DEB_ARCH }}.deb
+            dist/*.deb
+            dist/*.buildinfo
+            dist/dbgsym/*
+          if-no-files-found: error
 
   windows-x64:
     name: windows (x64)
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - name: Set up MSYS2 (UCRT64)
         uses: msys2/setup-msys2@v2
@@ -271,12 +100,6 @@ jobs:
           else
             echo "ARTIFACT_TAG=sha-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
           fi
-
-      - name: Fetch Font Awesome (Free)
-        shell: msys2 {0}
-        run: |
-          chmod +x scripts/fetch-fontawesome.sh
-          ./scripts/fetch-fontawesome.sh
 
       - name: Configure (release)
         shell: msys2 {0}
@@ -395,52 +218,56 @@ jobs:
           name: windows-x64
           path: desk-topper-${{ env.ARTIFACT_TAG }}-windows-x64.zip
 
-  publish:
-    name: publish to GitHub Release (+ flat APT repo)
+  stage:
+    name: validate complete Debian release artifacts
+    needs: [deb, windows-x64]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          path: dist
+      - name: Test release validation and recovery
+        run: python3 -m unittest discover -s ci -v
+      - name: Stage and validate the release manifest
+        run: ci/stage-release.sh dist release
+      - name: Check upgrades from earlier published releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 ci/debian_release.py check-upgrades release \
+            --require-package desk-topper --require-package desk-topper-src
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: desk-topper-debian-release
+          path: release/
+          if-no-files-found: error
+
+  release:
+    name: publish the complete Debian release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [linux-amd64, linux-arm64, windows-x64]
-    runs-on: ubuntu-latest
+    needs: stage
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: debian-release-${{ github.ref }}
+      cancel-in-progress: false
     permissions:
       contents: write
     steps:
-      - name: Download all artifacts
-        uses: actions/download-artifact@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          path: release-assets
-
-      - name: Build flat APT repository (Packages/Release)
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          path: release
+          name: desk-topper-debian-release
+      - name: Publish validated assets
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install -y dpkg-dev apt-utils
-
-          rm -rf apt-repo
-          mkdir -p apt-repo
-
-          cp -v release-assets/linux-amd64/*.deb apt-repo/
-          cp -v release-assets/linux-arm64/*.deb apt-repo/
-
-          pushd apt-repo >/dev/null
-          dpkg-scanpackages --multiversion . /dev/null > Packages
-          gzip -9c Packages > Packages.gz
-          apt-ftparchive release . > Release
-          popd >/dev/null
-
-      - name: Publish versioned release (tag v*)
-        uses: softprops/action-gh-release@v2
-        with:
-          files: |
-            release-assets/linux-amd64/*.tar.gz
-            release-assets/linux-arm64/*.tar.gz
-            release-assets/windows-x64/*.zip
-            apt-repo/*
-
-      - name: Publish/update stable APT release (tag "apt")
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: apt
-          name: APT repository (stable)
-          target_commitish: ${{ github.sha }}
-          overwrite_files: true
-          files: |
-            apt-repo/*
+          python3 ci/debian_release.py publish release \
+            --require-package desk-topper --require-package desk-topper-src \
+            --complete-published \
+            --title "desk-topper ${GITHUB_REF_NAME#v}"

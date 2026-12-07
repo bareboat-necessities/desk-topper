@@ -1,0 +1,9 @@
+desk-topper (0.4.0) unstable; urgency=medium
+
+  * Rename sv-dashboard-gtk to desk-topper; the configuration is JSON
+    (~/.config/desk-topper/desk-topper.json).
+  * Bundle Font Awesome Free 6.5.2 fonts so the source builds offline.
+  * Build and test Debian packages for Bookworm and Trixie on amd64,
+    arm64 and armhf, with a desk-topper-src source companion, for EmbarcOS.
+
+ -- Bareboat Necessities <bareboat-necessities@users.noreply.github.com>  Mon, 07 Dec 2026 23:00:00 +0000
