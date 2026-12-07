@@ -1,0 +1,5 @@
+Font Awesome Free 6.5.2
+Downloaded from: https://github.com/FortAwesome/Font-Awesome/releases/download/6.5.2/fontawesome-free-6.5.2-web.zip
+SHA-256 of the archive: 7c7a0fdcc22deeb36edfa279255d70cf6cea32b15c72a8a799de31aeb92aebe3
+Contains: fa-solid-900.ttf, fa-brands-400.ttf and fa-regular-400.ttf from webfonts/
+Fonts are licensed under the SIL Open Font License 1.1; see LICENSE.txt.

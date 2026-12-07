@@ -42,3 +42,16 @@
 .idea/
 *.swp
 *.DS_Store
+/dist/
+/release/
+__pycache__/
+
+# Debian package build output
+/obj-*/
+/debian/.debhelper/
+/debian/desk-topper/
+/debian/tmp/
+/debian/files
+/debian/*.substvars
+/debian/*.debhelper.log
+/debian/debhelper-build-stamp

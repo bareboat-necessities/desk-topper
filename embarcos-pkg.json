@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "url": "https://github.com/bareboat-necessities/desk-topper",
+  "release_tag": "v0.4.0",
+  "name": "Desk Topper",
+  "description": "A touch-friendly tile launcher desktop for GTK 3 with pages of large Font Awesome icon tiles, configured in JSON."
+}

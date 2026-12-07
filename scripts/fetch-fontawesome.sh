@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Pin a Font Awesome Free version (update when you want)
+# Refresh the bundled Font Awesome Free fonts in assets/fonts.
+# The fonts are committed so that builds, including Debian source package
+# builds, work offline. Update FA_VER and FA_SHA256 together.
 FA_VER="6.5.2"
+FA_SHA256="7c7a0fdcc22deeb36edfa279255d70cf6cea32b15c72a8a799de31aeb92aebe3"
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ASSETS_DIR="${ROOT_DIR}/assets/fonts"
@@ -20,6 +23,7 @@ echo "[FA] Downloading Font Awesome Free ${FA_VER}"
 echo "[FA] ${ZIP_URL}"
 
 curl -fL --retry 3 --retry-delay 2 -o "${ZIP_PATH}" "${ZIP_URL}"
+echo "${FA_SHA256}  ${ZIP_PATH}" | sha256sum -c -
 
 rm -rf "${TMP_DIR}"
 mkdir -p "${TMP_DIR}"
@@ -47,7 +51,9 @@ fi
 cat > "${TP_DIR}/SOURCE.txt" <<EOF
 Font Awesome Free ${FA_VER}
 Downloaded from: ${ZIP_URL}
-Contains: fa-solid-900.ttf, fa-brands-400.ttf (and optional fa-regular-400.ttf)
+SHA-256 of the archive: ${FA_SHA256}
+Contains: fa-solid-900.ttf, fa-brands-400.ttf and fa-regular-400.ttf from webfonts/
+Fonts are licensed under the SIL Open Font License 1.1; see LICENSE.txt.
 EOF
 
 echo "[FA] Installed fonts into ${ASSETS_DIR}"

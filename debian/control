@@ -1,0 +1,30 @@
+Source: desk-topper
+Section: x11
+Priority: optional
+Maintainer: Bareboat Necessities <bareboat-necessities@users.noreply.github.com>
+Build-Depends: debhelper-compat (= 13),
+               meson (>= 0.56),
+               ninja-build,
+               pkgconf | pkg-config,
+               libgtkmm-3.0-dev,
+               libfontconfig-dev,
+               libpango1.0-dev,
+Standards-Version: 4.6.2
+Homepage: https://github.com/bareboat-necessities/desk-topper
+Vcs-Browser: https://github.com/bareboat-necessities/desk-topper
+Vcs-Git: https://github.com/bareboat-necessities/desk-topper.git
+Rules-Requires-Root: no
+
+Package: desk-topper
+Architecture: any
+Depends: ${misc:Depends},
+         ${shlibs:Depends},
+Recommends: libgtk-3-bin,
+Description: touch-friendly tile launcher desktop for GTK 3
+ desk-topper shows pages of large, colored icon tiles in a 5x3 grid that
+ launch applications with one tap. Swipe or use the arrows to change pages.
+ It suits touch screens and single-board computers such as the Raspberry Pi.
+ .
+ Tiles are configured in ~/.config/desk-topper/desk-topper.json: a title,
+ a background color, a Font Awesome icon name and the command to run. The
+ package includes Font Awesome Free 6 icon fonts and a default layout.
