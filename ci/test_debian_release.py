@@ -28,6 +28,9 @@ class FakeGitHub:
         self.reject_upload = False
         self.api_digest = False
         self.published = []
+        self.fail_publish = 0
+        self.move_tag_on_publish = False
+        self.tag_moved = False
 
     def published_manifests(self, tag):
         self.events.append(("published-manifests", tag))
@@ -35,6 +38,8 @@ class FakeGitHub:
 
     def verify_tag(self, tag, commit):
         self.events.append(("verify-tag", tag, commit))
+        if self.tag_moved:
+            raise release.ReleaseError(f"Tag {tag!r} does not resolve to the tested source commit {commit}")
 
     def find_release(self, tag):
         return None if self.release is None else self.release.copy()
@@ -90,6 +95,11 @@ class FakeGitHub:
         self.events.append(("publish-draft",))
         if not {release.MANIFEST, release.CHECKSUMS} <= self.uploaded.keys():
             raise AssertionError("Publisher tried to publish an incomplete release")
+        if self.fail_publish:
+            # The request fails before it takes effect.
+            self.fail_publish -= 1
+            self.tag_moved = self.move_tag_on_publish
+            raise release.GitHubError("server bad gateway", status=502, retry_delay=1)
         self.release["draft"] = False
         if self.interrupt_publish:
             self.interrupt_publish = False
@@ -353,40 +363,123 @@ class PublisherTests(unittest.TestCase):
             release.publish(self.publish_args, api)
         self.assertFalse([event for event in api.events if event[0] not in {"verify-tag", "digest", "published-manifests"}])
 
-    def test_recovery_completes_published_shell_with_manifest_last(self):
+    def public_release_with_payload(self, api):
+        api.release = {"id": 7, "draft": False, "prerelease": False}
+        manifest, files, _ = release.verify(self.staged)
+        uploaded = {name: api.upload(7, name, path) for name, path in files.items()
+                    if name not in {release.MANIFEST, release.CHECKSUMS}}
+        api.events.clear()
+        return manifest, uploaded
+
+    def test_recovery_adds_only_metadata_to_complete_public_release(self):
         release.stage(self.flags)
         api = FakeGitHub()
-        api.release = {"id": 7, "draft": False, "prerelease": False}
         self.publish_args.complete_published = True
         self.publish_args.existing_release_id = 7
+        _, existing = self.public_release_with_payload(api)
         api.starter_upload = release.MANIFEST
-        manifest, files, _ = release.verify(self.staged)
-        name = manifest["packages"][0]["asset"]
-        existing = api.upload(7, name, files[name])
-        api.events.clear()
         release.publish(self.publish_args, api)
-        self.assertEqual(api.uploaded[existing["name"]]["id"], existing["id"])
+        for name, asset in existing.items():
+            self.assertEqual(api.uploaded[asset["name"]]["id"], asset["id"])
         writes = [event for event in api.events if event[0] in {"upload", "delete-starter", "publish-draft"}]
-        self.assertNotIn(("upload", name), writes)
-        self.assertNotIn(("publish-draft",), writes)
-        self.assertEqual(writes[-1], ("upload", release.MANIFEST))
+        self.assertEqual(writes, [("upload", release.CHECKSUMS), ("upload", release.MANIFEST),
+                                  ("delete-starter", release.MANIFEST), ("upload", release.MANIFEST)])
+        # The tag is checked again right before each manifest upload attempt.
+        for index, event in enumerate(api.events):
+            if event == ("upload", release.MANIFEST):
+                self.assertEqual(api.events[index - 1][0], "verify-tag")
         api.events.clear()
         release.publish(self.publish_args, api)
+        self.assertFalse([event for event in api.events if event[0] not in {"verify-tag", "digest"}])
+
+    def test_recovery_refuses_public_release_missing_payload_before_any_write(self):
+        release.stage(self.flags)
+        api = FakeGitHub()
+        self.publish_args.complete_published = True
+        manifest, existing = self.public_release_with_payload(api)
+        del api.uploaded[existing[manifest["packages"][0]["asset"]]["name"]]
+        with self.assertRaisesRegex(release.ReleaseError, "Published release is missing"):
+            release.publish(self.publish_args, api)
+        self.assertFalse([event for event in api.events if event[0] not in {"verify-tag", "digest", "published-manifests"}])
+        api.uploaded.clear()
+        with self.assertRaisesRegex(release.ReleaseError, "Published release is missing"):
+            release.publish(self.publish_args, api)
         self.assertFalse([event for event in api.events if event[0] not in {"verify-tag", "digest", "published-manifests"}])
 
     def test_recovery_refuses_conflicting_bytes_before_any_write(self):
         release.stage(self.flags)
         api = FakeGitHub()
-        api.release = {"id": 7, "draft": False, "prerelease": False}
         self.publish_args.complete_published = True
-        manifest, files, _ = release.verify(self.staged)
-        name = manifest["packages"][0]["asset"]
-        asset = api.upload(7, name, files[name])
+        manifest, existing = self.public_release_with_payload(api)
+        asset = existing[manifest["packages"][0]["asset"]]
         api.contents[asset["id"]] = bytes(asset["size"])
-        api.events.clear()
         with self.assertRaisesRegex(release.ReleaseError, "bytes differ"):
             release.publish(self.publish_args, api)
         self.assertFalse([event for event in api.events if event[0] not in {"verify-tag", "digest", "published-manifests"}])
+
+    def test_tag_is_rechecked_before_each_draft_publish_attempt(self):
+        release.stage(self.flags)
+        api = FakeGitHub()
+        api.fail_publish = 1
+        release.publish(self.publish_args, api)
+        self.assertFalse(api.release["draft"])
+        attempts = [index for index, event in enumerate(api.events) if event == ("publish-draft",)]
+        self.assertEqual(len(attempts), 2)
+        for index in attempts:
+            self.assertEqual(api.events[index - 1][0], "verify-tag")
+
+    def test_moved_tag_stops_a_retried_draft_publish(self):
+        release.stage(self.flags)
+        api = FakeGitHub()
+        api.fail_publish = 1
+        api.move_tag_on_publish = True
+        with self.assertRaisesRegex(release.ReleaseError, "tested source commit"):
+            release.publish(self.publish_args, api)
+        self.assertTrue(api.release["draft"])
+        self.assertEqual(api.events.count(("publish-draft",)), 1)
+
+    def test_unexpected_draft_asset_blocks_publication(self):
+        release.stage(self.flags)
+        api = FakeGitHub()
+        api.release = {"id": 7, "draft": True, "prerelease": False}
+        stray = self.staged.parent / "example-src_1.0.0-1+deb12u1+202612021900_all.deb"
+        stray.write_bytes(b"stale")
+        api.upload(7, stray.name, stray)
+        api.events.clear()
+        with self.assertRaisesRegex(release.ReleaseError, "Draft assets differ"):
+            release.publish(self.publish_args, api)
+        self.assertTrue(api.release["draft"])
+        self.assertNotIn(("publish-draft",), api.events)
+        self.assertIn(stray.name.replace("+", "."), api.uploaded)
+
+    def test_rerun_of_complete_release_skips_upgrade_gate(self):
+        release.stage(self.flags)
+        api = FakeGitHub()
+        release.publish(self.publish_args, api)
+        api.published = [self.earlier_manifest("1.0.1-1+debSUITEu1+202612031000")]
+        api.events.clear()
+        release.publish(self.publish_args, api)
+        self.assertFalse([event for event in api.events if event[0] not in {"verify-tag", "digest"}])
+
+    def test_short_download_is_retryable(self):
+        api = release.GitHub("https://github.com/bareboat-necessities/example", "fixture-token")
+
+        class Response:
+            chunks = [b"abc", b""]
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+            def read(self, size):
+                return self.chunks.pop(0)
+
+        with patch.object(api, "_open", return_value=Response()):
+            with self.assertRaises(release.GitHubError) as caught:
+                api._stream(1, 5, lambda chunk: None)
+        self.assertEqual(caught.exception.retry_delay, 1)
 
     def test_permission_error_leaves_draft_unpublished(self):
         release.stage(self.flags)
@@ -432,6 +525,31 @@ class RecoverySelectionTests(unittest.TestCase):
         self.assertEqual(recovery.select_recovery(api, tag, commit),
                          {"tag": tag, "commit": commit, "release_id": 7, "run_id": 5, "artifact_id": 6})
         self.assertIn(("verify-tag", tag, commit), api.events)
+
+    def test_successful_stage_on_a_later_jobs_page_is_found(self):
+        api = FakeGitHub()
+        api.repository = "bareboat-necessities/example"
+        api.prefix = "/repos/" + api.repository
+        api.release = {"id": 7, "draft": False, "prerelease": False}
+        tag, commit = "v1.0.0", "1" * 40
+        run = {"id": 5, "event": "push", "status": "completed", "head_branch": tag,
+               "head_sha": commit, "head_repository": {"full_name": api.repository}}
+        failed = [{"name": recovery.STAGE_JOB, "conclusion": "failure"}] * 100
+        pages = {"1": failed, "2": [{"name": recovery.STAGE_JOB, "conclusion": "success"}]}
+
+        def get(path):
+            endpoint, _, query = path.partition("?")
+            if endpoint.endswith("/runs/5/jobs"):
+                return {"jobs": pages[dict(item.split("=") for item in query.split("&"))["page"]]}
+            return {
+                f"{api.prefix}/actions/workflows/build.yml/runs": {"workflow_runs": [run]},
+                f"{api.prefix}/actions/runs/5/artifacts": {"artifacts": [
+                    {"id": 6, "name": recovery.ARTIFACT, "expired": False, "digest": "sha256:" + "a" * 64}
+                ]},
+            }[endpoint]
+
+        api.get = get
+        self.assertEqual(recovery.tested_artifact(api, tag, commit), (5, 6))
 
 
 if __name__ == "__main__":

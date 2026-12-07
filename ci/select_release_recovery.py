@@ -16,6 +16,16 @@ STAGE_JOB = "validate complete Debian release artifacts"
 ARTIFACT = "desk-topper-debian-release"
 
 
+def run_jobs(api, actions, run_id):
+    """Yield the job records of every attempt of a workflow run."""
+    for page in range(1, 101):
+        jobs = api.get(f"{actions}/runs/{run_id}/jobs?filter=all&per_page=100&page={page}")["jobs"]
+        yield from jobs
+        if len(jobs) < 100:
+            return
+    raise ReleaseError(f"GitHub job pagination limit exceeded for workflow run {run_id}")
+
+
 def tested_artifact(api, tag, commit):
     actions = f"{api.prefix}/actions"
     query = urlencode({"branch": tag, "event": "push", "head_sha": commit,
@@ -28,8 +38,8 @@ def tested_artifact(api, tag, commit):
             continue
         run_id = run["id"]
         fail_unless(type(run_id) is int and run_id > 0, "Invalid GitHub workflow run ID")
-        jobs = api.get(f"{actions}/runs/{run_id}/jobs?filter=all&per_page=100")["jobs"]
-        if not any(job["name"] == STAGE_JOB and job["conclusion"] == "success" for job in jobs):
+        if not any(job["name"] == STAGE_JOB and job["conclusion"] == "success"
+                   for job in run_jobs(api, actions, run_id)):
             continue
         artifacts = api.get(f"{actions}/runs/{run_id}/artifacts?name={ARTIFACT}")["artifacts"]
         candidates = [item for item in artifacts if item["name"] == ARTIFACT and not item["expired"]]

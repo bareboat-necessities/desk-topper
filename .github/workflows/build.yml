@@ -251,7 +251,8 @@ jobs:
     needs: stage
     runs-on: ubuntu-24.04
     concurrency:
-      group: debian-release-${{ github.ref }}
+      # One release at a time, so each upgrade check sees the last published release.
+      group: desk-topper-debian-release
       cancel-in-progress: false
     permissions:
       contents: write

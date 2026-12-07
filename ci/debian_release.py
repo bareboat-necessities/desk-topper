@@ -467,7 +467,10 @@ class GitHub:
                     consume(chunk)
         except (OSError, http.client.HTTPException) as error:
             raise GitHubError(f"Interrupted download of asset ID {asset_id}: {error}", retry_delay=1) from error
-        fail_unless(size == expected_size, f"Asset ID {asset_id} differs from expected size")
+        if size < expected_size:
+            # A connection closed early can end a bounded read without an error.
+            raise GitHubError(f"Short download of asset ID {asset_id}: {size} of {expected_size} bytes",
+                              retry_delay=1)
 
     def digest(self, asset_id, expected_size):
         def download():
@@ -536,7 +539,7 @@ def verify_uploaded(api, asset, name, size, sha256):
 
 
 def ensure_uploaded(api, release, name, path, sha256, require_exact_name=False,
-                    *, complete_published=False):
+                    *, complete_published=False, before_write=None):
     release_id, draft = release["id"], release["draft"]
     size = path.stat().st_size
     for attempt in range(MAX_ATTEMPTS):
@@ -553,6 +556,8 @@ def ensure_uploaded(api, release, name, path, sha256, require_exact_name=False,
                 asset = None
             if asset is None:
                 fail_unless(writable, f"Published release is missing {name}; publish a new revision and tag")
+                if before_write is not None:
+                    before_write()
                 uploaded = api.upload(release_id, name, path)
                 asset = existing_asset(api.assets(release_id), name)
                 fail_unless(asset is not None and asset["id"] == uploaded["id"],
@@ -596,6 +601,21 @@ def find_or_create_draft(api, manifest, title, notes):
             wait_retry(error, attempt)
 
 
+def has_visible_manifest(api, release):
+    if release is None or release["draft"]:
+        return False
+    asset = existing_asset(api.assets(release["id"]), MANIFEST)
+    return asset is not None and asset["state"] == "uploaded"
+
+
+def check_inventory(api, release_id, expected):
+    """Refuse to publish a draft holding anything but the verified assets."""
+    actual = {asset["name"] for asset in api.assets(release_id)}
+    fail_unless(actual == expected,
+                f"Draft assets differ from the verified release: unexpected {sorted(actual - expected)}, "
+                f"missing {sorted(expected - actual)}; inspect the draft")
+
+
 def can_complete_published(api, release, files, digests):
     if release["draft"]:
         return False
@@ -609,6 +629,11 @@ def can_complete_published(api, release, files, digests):
     has_checksums = existing_asset(assets, CHECKSUMS) is not None
     for name, path in files.items():
         asset = existing_asset(assets, name)
+        metadata = name in {MANIFEST, CHECKSUMS}
+        # A public release may only receive its metadata: every payload file
+        # must already be public with the tested bytes.
+        fail_unless(metadata or (asset is not None and asset["state"] == "uploaded"),
+                    f"Published release is missing {name}; publish a new revision and tag")
         if asset is None:
             fail_unless(not has_checksums or name == MANIFEST,
                         f"Published checksums precede missing asset {name}; inspect the release")
@@ -618,7 +643,7 @@ def can_complete_published(api, release, files, digests):
         if asset["state"] == "starter":
             fail_unless(asset["size"] == 0 and asset.get("label") == LABEL_PREFIX + name,
                         f"Unowned starter asset for {name}; inspect the release")
-        elif name not in {MANIFEST, CHECKSUMS}:
+        elif not metadata:
             verify_uploaded(api, asset, name, path.stat().st_size, digests[name])
     fail_unless(len(identified) == len(assets),
                 "Published release contains assets outside the tested payload; inspect the release")
@@ -639,8 +664,15 @@ def publish(args, api=None, marker=None):
         api = GitHub(manifest["repository"], token)
     tag = manifest["tag"]
     notes = args.notes_file.read_text() if args.notes_file else f"Source commit: {manifest['source_commit']}."
+
+    def recheck_tag():
+        api.verify_tag(tag, manifest["source_commit"])
+
     api.verify_tag(tag, manifest["source_commit"])
-    check_upgrades(manifest, api.published_manifests(tag))
+    # Rerunning a complete public release only verifies it. Any run that can
+    # make a manifest visible must upgrade every earlier public release.
+    if not has_visible_manifest(api, api.find_release(tag)):
+        check_upgrades(manifest, api.published_manifests(tag))
     expected_release_id = getattr(args, "existing_release_id", None)
     if expected_release_id is None:
         release = find_or_create_draft(api, manifest, args.title or tag, notes)
@@ -674,15 +706,17 @@ def publish(args, api=None, marker=None):
         # distributed binary, supporting asset, and checksum file is verified.
         ensure_uploaded(api, release, CHECKSUMS, checksums_path, file_sha256(checksums_path), True,
                         complete_published=complete_published)
-        if complete_published:
-            api.verify_tag(tag, manifest["source_commit"])
+        # Uploading the manifest to a public release makes it eligible, so
+        # recheck the tag immediately before every attempt.
         ensure_uploaded(api, release, MANIFEST, manifest_path, published_digests[MANIFEST], True,
-                        complete_published=complete_published)
+                        complete_published=complete_published,
+                        before_write=recheck_tag if complete_published else None)
     if not release["draft"]:
         print(f"Published release {tag} contains all verified assets")
         return
-    api.verify_tag(tag, manifest["source_commit"])
+    check_inventory(api, release["id"], set(names.values()) | {CHECKSUMS, MANIFEST})
     for attempt in range(MAX_ATTEMPTS):
+        recheck_tag()
         try:
             result = api.publish_draft(release["id"])
         except GitHubError as error:

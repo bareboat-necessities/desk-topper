@@ -62,9 +62,11 @@ for _ in $(seq 1 60); do
     sleep 1
 done
 
-env -i PATH=/usr/bin:/bin HOME="$home" XDG_CONFIG_HOME="$home/.config" \
+# Start outside the source checkout: the launcher prefers ./assets/fonts, and
+# the installed fonts must be the ones it registers.
+(cd "$home" && exec env -i PATH=/usr/bin:/bin HOME="$home" XDG_CONFIG_HOME="$home/.config" \
     XDG_RUNTIME_DIR="$home" DISPLAY=:99 NO_AT_BRIDGE=1 GSETTINGS_BACKEND=memory \
-    desk-topper >"$log" 2>&1 &
+    desk-topper) >"$log" 2>&1 &
 app=$!
 # Emulated architectures start slowly; wait until the layout is loaded.
 for _ in $(seq 1 180); do

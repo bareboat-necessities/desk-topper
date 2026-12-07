@@ -3,6 +3,12 @@
 set -euo pipefail
 
 output=${1:?artifact directory required}
+# The source package is made from HEAD while dpkg-buildpackage uses the working
+# tree; refuse source edits so both packages hold the same source.
+if [ -n "$(git -c safe.directory="$PWD" status --porcelain --untracked-files=no -- . ':!debian/changelog')" ]; then
+    echo "Commit or discard source changes before building desk-topper-src" >&2
+    exit 1
+fi
 version=$(dpkg-parsechangelog -S Version)
 stem="desk-topper_${version#*:}"
 work=$(mktemp -d)

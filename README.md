@@ -9,10 +9,12 @@ Debian 12 (Bookworm) and 13 (Trixie) packages for `amd64`, `arm64` and
 `armhf` are attached to each [GitHub release](https://github.com/bareboat-necessities/desk-topper/releases)
 and distributed through the [EmbarcOS Debian repository](https://github.com/EmbarcOS/embarcos-repo-deb).
 Pick the file for your suite (`deb12u1` for Bookworm, `deb13u1` for Trixie)
-and architecture (`dpkg --print-architecture`), then:
+and architecture (`dpkg --print-architecture`). GitHub shows `.` in place of
+each `+` of the Debian version in the file name, for example
+`desk-topper_0.4.0.deb12u1.202612072300_arm64.deb`. Then:
 
 ```bash
-sudo apt install ./desk-topper_0.4.0+deb12u1+*_arm64.deb
+sudo apt install ./desk-topper_0.4.0?deb12u1?*_arm64.deb
 desk-topper --fullscreen --no-decorations
 ```
 

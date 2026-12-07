@@ -51,7 +51,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     concurrency:
-      group: debian-release-refs/tags/${{ needs.select.outputs.tag }}
+      # One release at a time, so each upgrade check sees the last published release.
+      group: desk-topper-debian-release
       cancel-in-progress: false
     permissions:
       actions: read
