@@ -4,11 +4,13 @@ set -euo pipefail
 
 output=${1:?artifact directory required}
 # The source package is made from HEAD while dpkg-buildpackage uses the working
-# tree; refuse source edits and untracked package inputs (meson installs every
-# file in assets/fonts) so both packages hold the same source.
+# tree; refuse source edits and untracked package inputs so both packages hold
+# the same source. Meson installs every file in assets/fonts, so untracked files
+# there count even when Git ignores them.
 git_() { git -c safe.directory="$PWD" "$@"; }
 if [ -n "$(git_ status --porcelain --untracked-files=no -- . ':!debian/changelog')" ] ||
-    [ -n "$(git_ ls-files --others --exclude-standard -- src assets third_party debian meson.build)" ]; then
+    [ -n "$(git_ ls-files --others --exclude-standard -- src third_party debian meson.build)" ] ||
+    [ -n "$(git_ ls-files --others -- assets)" ]; then
     echo "Commit or discard source changes and untracked inputs before building desk-topper-src" >&2
     exit 1
 fi
