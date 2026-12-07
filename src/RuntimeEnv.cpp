@@ -101,7 +101,7 @@ void RuntimeEnv::setup() {
     setEnv("PATH", root);
 
   // Writable per-user base
-  const string appBase   = localAppDataDir() + "/sv-dashboard-gtk";
+  const string appBase   = localAppDataDir() + "/desk-topper";
   const string cacheHome = appBase + "/cache";
 
   ensureDir(cacheHome);
@@ -125,7 +125,7 @@ void RuntimeEnv::setup() {
   setEnv("PANGOCAIRO_BACKEND", "fc");
 
   // App resources
-  setEnv("SV_DASHBOARD_FONT_DIR", root + "/share/sv-dashboard-gtk/fonts");
+  setEnv("DESK_TOPPER_FONT_DIR", root + "/share/desk-topper/fonts");
   setEnv("GSETTINGS_SCHEMA_DIR", root + "/share/glib-2.0/schemas");
   setEnv("GDK_PIXBUF_MODULEDIR", root + "/lib/gdk-pixbuf-2.0/2.10.0/loaders");
   setEnv("GDK_PIXBUF_MODULE_FILE", root + "/lib/gdk-pixbuf-2.0/2.10.0/loaders.cache");
@@ -135,7 +135,7 @@ void RuntimeEnv::setup() {
 #ifdef _WIN32
 #if defined(__GNUC__)
 __attribute__((constructor(101)))
-static void sv_dashboard_runtimeenv_premain() {
+static void desk_topper_runtimeenv_premain() {
   RuntimeEnv::setup();
 }
 #endif

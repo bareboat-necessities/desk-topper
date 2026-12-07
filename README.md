@@ -1,4 +1,4 @@
-# sv-dashboard-gtk (gtkmm / C++ / Debian)
+# desk-topper (gtkmm / C++ / Debian)
 
 Two-page 5×3 tile dashboard using bundled Font Awesome 6 Free webfonts.
 
@@ -20,8 +20,8 @@ sudo apt install -y \
 ```bash
 meson setup build
 meson compile -C build
-./build/sv-dashboard
+./build/desk-topper
 ```
 
 ## Icon configuration
-The launcher reads JSON config from `~/.config/sv-dashboard-gtk/sv-dashboard.json` by default on Linux (or the path in `SV_DASHBOARD_CONFIG`). On Windows it uses `%LOCALAPPDATA%\\sv-dashboard-gtk\\sv-dashboard.json`. If that file is missing, it falls back to the packaged `sv-dashboard.json` installed under `share/sv-dashboard-gtk/sv-dashboard.json` so a default layout is shown. The config uses a top-level `pages` array (each entry is a list of icon definitions). A sample config matching the BBN launcher format is in `assets/sv-dashboard.json` for reference/copying. The `fa` field is required and should be a Font Awesome icon name.
+The launcher reads JSON config from `~/.config/desk-topper/desk-topper.json` by default on Linux (or the path in `DESK_TOPPER_CONFIG`). On Windows it uses `%LOCALAPPDATA%\\desk-topper\\desk-topper.json`. If that file is missing, it falls back to the packaged `desk-topper.json` installed under `share/desk-topper/desk-topper.json` so a default layout is shown. The config uses a top-level `pages` array (each entry is a list of icon definitions). A sample config matching the BBN launcher format is in `assets/desk-topper.json` for reference/copying. The `fa` field is required and should be a Font Awesome icon name.

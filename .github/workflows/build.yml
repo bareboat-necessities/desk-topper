@@ -51,18 +51,18 @@ jobs:
         run: |
           set -euo pipefail
           rm -rf dist
-          mkdir -p dist/share/sv-dashboard-gtk/fonts dist/share/sv-dashboard-gtk/assets
-          cp -f build/sv-dashboard dist/
-          cp -f assets/fonts/*.ttf dist/share/sv-dashboard-gtk/fonts/
-          cp -f assets/sv-dashboard.json dist/share/sv-dashboard-gtk/sv-dashboard.json
-          cp -f assets/sv-dashboard.json dist/share/sv-dashboard-gtk/assets/sv-dashboard.json
-          tar -czf sv-dashboard-${{ env.ARTIFACT_TAG }}-linux-amd64.tar.gz -C dist .
+          mkdir -p dist/share/desk-topper/fonts dist/share/desk-topper/assets
+          cp -f build/desk-topper dist/
+          cp -f assets/fonts/*.ttf dist/share/desk-topper/fonts/
+          cp -f assets/desk-topper.json dist/share/desk-topper/desk-topper.json
+          cp -f assets/desk-topper.json dist/share/desk-topper/assets/desk-topper.json
+          tar -czf desk-topper-${{ env.ARTIFACT_TAG }}-linux-amd64.tar.gz -C dist .
 
       - name: Package (Debian .deb)
         run: |
           set -euo pipefail
 
-          PKG="sv-dashboard-gtk"
+          PKG="desk-topper"
           STAGE="debian/${PKG}"
 
           rm -rf debian
@@ -73,10 +73,10 @@ jobs:
             "$STAGE/usr/share/${PKG}/assets" \
             "$STAGE/usr/share/doc/$PKG"
 
-          install -m 0755 build/sv-dashboard "$STAGE/usr/bin/sv-dashboard"
+          install -m 0755 build/desk-topper "$STAGE/usr/bin/desk-topper"
           install -m 0644 assets/fonts/*.ttf "$STAGE/usr/share/${PKG}/fonts/"
-          install -m 0644 assets/sv-dashboard.json "$STAGE/usr/share/${PKG}/sv-dashboard.json"
-          install -m 0644 assets/sv-dashboard.json "$STAGE/usr/share/${PKG}/assets/sv-dashboard.json"
+          install -m 0644 assets/desk-topper.json "$STAGE/usr/share/${PKG}/desk-topper.json"
+          install -m 0644 assets/desk-topper.json "$STAGE/usr/share/${PKG}/assets/desk-topper.json"
           [ -f README.md ] && install -m 0644 README.md "$STAGE/usr/share/doc/$PKG/README.md" || true
           [ -f LICENSE ] && install -m 0644 LICENSE "$STAGE/usr/share/doc/$PKG/copyright" || true
 
@@ -92,13 +92,13 @@ jobs:
           Package: $PKG
           Architecture: any
           Depends: \${shlibs:Depends}, \${misc:Depends}
-          Description: sv-dashboard GTK application
-           Ship viewer dashboard for GTK.
+          Description: desk-topper GTK application
+           Tile-based application launcher desktop for GTK.
           EOF
 
           DEPENDS="$(dpkg-shlibdeps --ignore-missing-info -O -p"$PKG" \
             -S"$STAGE" \
-            -e "$STAGE/usr/bin/sv-dashboard" | sed -n 's/^shlibs:Depends=//p')"
+            -e "$STAGE/usr/bin/desk-topper" | sed -n 's/^shlibs:Depends=//p')"
           [ -n "$DEPENDS" ] || DEPENDS="libc6"
 
           cat > "$STAGE/DEBIAN/control" <<EOF
@@ -111,8 +111,8 @@ jobs:
           Depends: $DEPENDS
           Installed-Size: $SIZE_KB
           Homepage: https://github.com/${GITHUB_REPOSITORY}
-          Description: sv-dashboard GTK application
-           Ship viewer dashboard for GTK.
+          Description: desk-topper GTK application
+           Tile-based application launcher desktop for GTK.
           EOF
 
           fakeroot dpkg-deb --build "$STAGE" "${PKG}_${DEB_VERSION}_${DEB_ARCH}.deb"
@@ -122,8 +122,8 @@ jobs:
         with:
           name: linux-amd64
           path: |
-            sv-dashboard-${{ env.ARTIFACT_TAG }}-linux-amd64.tar.gz
-            sv-dashboard-gtk_${{ env.DEB_VERSION }}_${{ env.DEB_ARCH }}.deb
+            desk-topper-${{ env.ARTIFACT_TAG }}-linux-amd64.tar.gz
+            desk-topper_${{ env.DEB_VERSION }}_${{ env.DEB_ARCH }}.deb
 
   linux-arm64:
     name: linux (arm64)
@@ -165,18 +165,18 @@ jobs:
         run: |
           set -euo pipefail
           rm -rf dist
-          mkdir -p dist/share/sv-dashboard-gtk/fonts dist/share/sv-dashboard-gtk/assets
-          cp -f build/sv-dashboard dist/
-          cp -f assets/fonts/*.ttf dist/share/sv-dashboard-gtk/fonts/
-          cp -f assets/sv-dashboard.json dist/share/sv-dashboard-gtk/sv-dashboard.json
-          cp -f assets/sv-dashboard.json dist/share/sv-dashboard-gtk/assets/sv-dashboard.json
-          tar -czf sv-dashboard-${{ env.ARTIFACT_TAG }}-linux-arm64.tar.gz -C dist .
+          mkdir -p dist/share/desk-topper/fonts dist/share/desk-topper/assets
+          cp -f build/desk-topper dist/
+          cp -f assets/fonts/*.ttf dist/share/desk-topper/fonts/
+          cp -f assets/desk-topper.json dist/share/desk-topper/desk-topper.json
+          cp -f assets/desk-topper.json dist/share/desk-topper/assets/desk-topper.json
+          tar -czf desk-topper-${{ env.ARTIFACT_TAG }}-linux-arm64.tar.gz -C dist .
 
       - name: Package (Debian .deb)
         run: |
           set -euo pipefail
 
-          PKG="sv-dashboard-gtk"
+          PKG="desk-topper"
           STAGE="debian/${PKG}"
 
           rm -rf debian
@@ -187,10 +187,10 @@ jobs:
             "$STAGE/usr/share/${PKG}/assets" \
             "$STAGE/usr/share/doc/$PKG"
 
-          install -m 0755 build/sv-dashboard "$STAGE/usr/bin/sv-dashboard"
+          install -m 0755 build/desk-topper "$STAGE/usr/bin/desk-topper"
           install -m 0644 assets/fonts/*.ttf "$STAGE/usr/share/${PKG}/fonts/"
-          install -m 0644 assets/sv-dashboard.json "$STAGE/usr/share/${PKG}/sv-dashboard.json"
-          install -m 0644 assets/sv-dashboard.json "$STAGE/usr/share/${PKG}/assets/sv-dashboard.json"
+          install -m 0644 assets/desk-topper.json "$STAGE/usr/share/${PKG}/desk-topper.json"
+          install -m 0644 assets/desk-topper.json "$STAGE/usr/share/${PKG}/assets/desk-topper.json"
           [ -f README.md ] && install -m 0644 README.md "$STAGE/usr/share/doc/$PKG/README.md" || true
           [ -f LICENSE ] && install -m 0644 LICENSE "$STAGE/usr/share/doc/$PKG/copyright" || true
 
@@ -206,13 +206,13 @@ jobs:
           Package: $PKG
           Architecture: any
           Depends: \${shlibs:Depends}, \${misc:Depends}
-          Description: sv-dashboard GTK application
-           Ship viewer dashboard for GTK.
+          Description: desk-topper GTK application
+           Tile-based application launcher desktop for GTK.
           EOF
 
           DEPENDS="$(dpkg-shlibdeps --ignore-missing-info -O -p"$PKG" \
             -S"$STAGE" \
-            -e "$STAGE/usr/bin/sv-dashboard" | sed -n 's/^shlibs:Depends=//p')"
+            -e "$STAGE/usr/bin/desk-topper" | sed -n 's/^shlibs:Depends=//p')"
           [ -n "$DEPENDS" ] || DEPENDS="libc6"
 
           cat > "$STAGE/DEBIAN/control" <<EOF
@@ -225,8 +225,8 @@ jobs:
           Depends: $DEPENDS
           Installed-Size: $SIZE_KB
           Homepage: https://github.com/${GITHUB_REPOSITORY}
-          Description: sv-dashboard GTK application
-           Ship viewer dashboard for GTK.
+          Description: desk-topper GTK application
+           Tile-based application launcher desktop for GTK.
           EOF
 
           fakeroot dpkg-deb --build "$STAGE" "${PKG}_${DEB_VERSION}_${DEB_ARCH}.deb"
@@ -236,8 +236,8 @@ jobs:
         with:
           name: linux-arm64
           path: |
-            sv-dashboard-${{ env.ARTIFACT_TAG }}-linux-arm64.tar.gz
-            sv-dashboard-gtk_${{ env.DEB_VERSION }}_${{ env.DEB_ARCH }}.deb
+            desk-topper-${{ env.ARTIFACT_TAG }}-linux-arm64.tar.gz
+            desk-topper_${{ env.DEB_VERSION }}_${{ env.DEB_ARCH }}.deb
 
   windows-x64:
     name: windows (x64)
@@ -294,15 +294,15 @@ jobs:
         run: |
           # Package portable zip (includes run.bat)
           set -euo pipefail
-          rm -rf dist sv-dashboard-windows-x64.zip
+          rm -rf dist desk-topper-windows-x64.zip
           mkdir -p dist/share dist/lib dist/etc dist/var/cache dist/home
           
-          cp -f build/sv-dashboard.exe dist/sv-dashboard.exe
+          cp -f build/desk-topper.exe dist/desk-topper.exe
           
-          mkdir -p dist/share/sv-dashboard-gtk/fonts dist/share/sv-dashboard-gtk/assets
-          cp -f assets/fonts/*.ttf dist/share/sv-dashboard-gtk/fonts/
-          cp -f assets/sv-dashboard.json dist/share/sv-dashboard-gtk/sv-dashboard.json
-          cp -f assets/sv-dashboard.json dist/share/sv-dashboard-gtk/assets/sv-dashboard.json
+          mkdir -p dist/share/desk-topper/fonts dist/share/desk-topper/assets
+          cp -f assets/fonts/*.ttf dist/share/desk-topper/fonts/
+          cp -f assets/desk-topper.json dist/share/desk-topper/desk-topper.json
+          cp -f assets/desk-topper.json dist/share/desk-topper/assets/desk-topper.json
           
           # Ship gdbus.exe so GIO does not pick up Cygwin's gdbus.exe
           cp -f /mingw64/bin/gdbus.exe dist/ || true
@@ -316,7 +316,7 @@ jobs:
             done
           }
 
-          copy_deps build/sv-dashboard.exe
+          copy_deps build/desk-topper.exe
           copy_deps /mingw64/bin/gdbus.exe
           
           # GLib spawn helpers (recommended on Windows)
@@ -354,7 +354,7 @@ jobs:
           
           # 4) Add our cache-dir fragment early in conf.d order
           mkdir -p dist/etc/fonts/conf.d
-          cp -f assets/windows/fontconfig/00-sv-dashboard-cache.conf dist/etc/fonts/conf.d/00-sv-dashboard-cache.conf
+          cp -f assets/windows/fontconfig/00-desk-topper-cache.conf dist/etc/fonts/conf.d/00-desk-topper-cache.conf
           cp -f assets/windows/fontconfig/10-fontawesome-alias.conf dist/etc/fonts/conf.d/10-fontawesome-alias.conf
   
           cat > dist/run.bat <<'EOF'
@@ -366,7 +366,7 @@ jobs:
           set "PATH=%DIR%;%SystemRoot%\System32;%SystemRoot%"
           
           rem Per-user writable cache (works even if the EXE is inside a zip / read-only folder)
-          set "APPBASE=%LOCALAPPDATA%\sv-dashboard-gtk"
+          set "APPBASE=%LOCALAPPDATA%\desk-topper"
           set "HOME=%APPBASE%"
           set "XDG_CACHE_HOME=%APPBASE%\cache"
           set "FC_CACHEDIR=%XDG_CACHE_HOME%\fontconfig"
@@ -375,7 +375,7 @@ jobs:
           mkdir "%HOME%\.fontconfig" 2>nul
           
           rem App/bundle paths
-          set "SV_DASHBOARD_FONT_DIR=%DIR%share\sv-dashboard-gtk\fonts"
+          set "DESK_TOPPER_FONT_DIR=%DIR%share\desk-topper\fonts"
           set "FONTCONFIG_FILE=%DIR%etc\fonts\fonts.conf"
           set "FONTCONFIG_PATH=%DIR%etc\fonts"
           set "GSETTINGS_SCHEMA_DIR=%DIR%share\glib-2.0\schemas"
@@ -384,17 +384,17 @@ jobs:
           
           set "PANGOCAIRO_BACKEND=fc"
           
-          "%DIR%sv-dashboard.exe"
+          "%DIR%desk-topper.exe"
           endlocal
           EOF
 
-          7z a sv-dashboard-${{ env.ARTIFACT_TAG }}-windows-x64.zip ./dist/*
+          7z a desk-topper-${{ env.ARTIFACT_TAG }}-windows-x64.zip ./dist/*
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: windows-x64
-          path: sv-dashboard-${{ env.ARTIFACT_TAG }}-windows-x64.zip
+          path: desk-topper-${{ env.ARTIFACT_TAG }}-windows-x64.zip
 
   publish:
     name: publish to GitHub Release (+ flat APT repo)

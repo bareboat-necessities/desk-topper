@@ -63,7 +63,7 @@ std::string FontRegistry::findFontDir() const {
   if (!font_dir_override_.empty()) return font_dir_override_;
 
   // Env override (works on Linux + Windows; run.bat sets this)
-  if (const char* env = g_getenv("SV_DASHBOARD_FONT_DIR"); env && *env) {
+  if (const char* env = g_getenv("DESK_TOPPER_FONT_DIR"); env && *env) {
     return std::string(env);
   }
 
@@ -73,17 +73,17 @@ std::string FontRegistry::findFontDir() const {
   // Relative to executable
   const auto ed = exeDir();
   if (!ed.empty()) {
-    // Portable bundle layout: <exe_dir>/share/sv-dashboard-gtk/fonts
+    // Portable bundle layout: <exe_dir>/share/desk-topper/fonts
     {
-      char* p = g_build_filename(ed.c_str(), "share", "sv-dashboard-gtk", "fonts", nullptr);
+      char* p = g_build_filename(ed.c_str(), "share", "desk-topper", "fonts", nullptr);
       std::string candidate = p ? p : "";
       g_free(p);
       if (!candidate.empty() && g_file_test(candidate.c_str(), G_FILE_TEST_IS_DIR)) return candidate;
     }
 
-    // Installed layout: <exe_dir>/../share/sv-dashboard-gtk/fonts
+    // Installed layout: <exe_dir>/../share/desk-topper/fonts
     {
-      char* p = g_build_filename(ed.c_str(), "..", "share", "sv-dashboard-gtk", "fonts", nullptr);
+      char* p = g_build_filename(ed.c_str(), "..", "share", "desk-topper", "fonts", nullptr);
       std::string candidate = p ? p : "";
       g_free(p);
       if (!candidate.empty() && g_file_test(candidate.c_str(), G_FILE_TEST_IS_DIR)) return candidate;
@@ -101,7 +101,7 @@ std::string FontRegistry::findFontDir() const {
   // Common install locations (Linux)
   const char* prefixes[] = { "/usr/local/share", "/usr/share", nullptr };
   for (int i = 0; prefixes[i]; ++i) {
-    char* p = g_build_filename(prefixes[i], "sv-dashboard-gtk", "fonts", nullptr);
+    char* p = g_build_filename(prefixes[i], "desk-topper", "fonts", nullptr);
     std::string candidate = p ? p : "";
     g_free(p);
     if (!candidate.empty() && g_file_test(candidate.c_str(), G_FILE_TEST_IS_DIR)) return candidate;

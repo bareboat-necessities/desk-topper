@@ -8,7 +8,7 @@ Glib::RefPtr<MainApp> MainApp::create(bool fullscreen, bool decorated, bool skip
 }
 
 MainApp::MainApp(bool fullscreen, bool decorated, bool skip_taskbar)
-: Gtk::Application("github.bbn.sv_dashboard"),
+: Gtk::Application("github.bbn.desk_topper"),
   fullscreen_(fullscreen),
   decorated_(decorated),
   skip_taskbar_(skip_taskbar)
