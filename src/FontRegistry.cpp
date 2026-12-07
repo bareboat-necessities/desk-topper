@@ -11,9 +11,9 @@
 
 #if __has_include(<pango/pangofc-fontmap.h>)
   #include <pango/pangofc-fontmap.h>
-  #define SV_HAVE_PANGO_FC 1
+  #define DESK_TOPPER_HAVE_PANGO_FC 1
 #else
-  #define SV_HAVE_PANGO_FC 0
+  #define DESK_TOPPER_HAVE_PANGO_FC 0
 #endif
 
 #include <cairo.h>
@@ -146,7 +146,7 @@ bool FontRegistry::registerBundledFonts() {
 #endif
 
   // ---- Path A: PangoFc backend (Fontconfig/FreeType) ----
-#if SV_HAVE_PANGO_FC
+#if DESK_TOPPER_HAVE_PANGO_FC
   {
     FcConfig* cfg = FcInitLoadConfigAndFonts();
     if (cfg) {
@@ -183,7 +183,7 @@ bool FontRegistry::registerBundledFonts() {
       std::cerr << "FontRegistry: FcInitLoadConfigAndFonts failed\n";
     }
   }
-#endif // SV_HAVE_PANGO_FC
+#endif // DESK_TOPPER_HAVE_PANGO_FC
 
   // ---- Path B: Windows pangowin32 backend (GDI) ----
 #ifdef _WIN32
