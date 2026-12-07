@@ -11,9 +11,9 @@
 
 #if __has_include(<pango/pangofc-fontmap.h>)
   #include <pango/pangofc-fontmap.h>
-  #define SV_HAVE_PANGO_FC 1
+  #define DESK_TOPPER_HAVE_PANGO_FC 1
 #else
-  #define SV_HAVE_PANGO_FC 0
+  #define DESK_TOPPER_HAVE_PANGO_FC 0
 #endif
 
 #include <cairo.h>
@@ -63,7 +63,7 @@ std::string FontRegistry::findFontDir() const {
   if (!font_dir_override_.empty()) return font_dir_override_;
 
   // Env override (works on Linux + Windows; run.bat sets this)
-  if (const char* env = g_getenv("SV_DASHBOARD_FONT_DIR"); env && *env) {
+  if (const char* env = g_getenv("DESK_TOPPER_FONT_DIR"); env && *env) {
     return std::string(env);
   }
 
@@ -73,17 +73,17 @@ std::string FontRegistry::findFontDir() const {
   // Relative to executable
   const auto ed = exeDir();
   if (!ed.empty()) {
-    // Portable bundle layout: <exe_dir>/share/sv-dashboard-gtk/fonts
+    // Portable bundle layout: <exe_dir>/share/desk-topper/fonts
     {
-      char* p = g_build_filename(ed.c_str(), "share", "sv-dashboard-gtk", "fonts", nullptr);
+      char* p = g_build_filename(ed.c_str(), "share", "desk-topper", "fonts", nullptr);
       std::string candidate = p ? p : "";
       g_free(p);
       if (!candidate.empty() && g_file_test(candidate.c_str(), G_FILE_TEST_IS_DIR)) return candidate;
     }
 
-    // Installed layout: <exe_dir>/../share/sv-dashboard-gtk/fonts
+    // Installed layout: <exe_dir>/../share/desk-topper/fonts
     {
-      char* p = g_build_filename(ed.c_str(), "..", "share", "sv-dashboard-gtk", "fonts", nullptr);
+      char* p = g_build_filename(ed.c_str(), "..", "share", "desk-topper", "fonts", nullptr);
       std::string candidate = p ? p : "";
       g_free(p);
       if (!candidate.empty() && g_file_test(candidate.c_str(), G_FILE_TEST_IS_DIR)) return candidate;
@@ -101,7 +101,7 @@ std::string FontRegistry::findFontDir() const {
   // Common install locations (Linux)
   const char* prefixes[] = { "/usr/local/share", "/usr/share", nullptr };
   for (int i = 0; prefixes[i]; ++i) {
-    char* p = g_build_filename(prefixes[i], "sv-dashboard-gtk", "fonts", nullptr);
+    char* p = g_build_filename(prefixes[i], "desk-topper", "fonts", nullptr);
     std::string candidate = p ? p : "";
     g_free(p);
     if (!candidate.empty() && g_file_test(candidate.c_str(), G_FILE_TEST_IS_DIR)) return candidate;
@@ -146,7 +146,7 @@ bool FontRegistry::registerBundledFonts() {
 #endif
 
   // ---- Path A: PangoFc backend (Fontconfig/FreeType) ----
-#if SV_HAVE_PANGO_FC
+#if DESK_TOPPER_HAVE_PANGO_FC
   {
     FcConfig* cfg = FcInitLoadConfigAndFonts();
     if (cfg) {
@@ -183,7 +183,7 @@ bool FontRegistry::registerBundledFonts() {
       std::cerr << "FontRegistry: FcInitLoadConfigAndFonts failed\n";
     }
   }
-#endif // SV_HAVE_PANGO_FC
+#endif // DESK_TOPPER_HAVE_PANGO_FC
 
   // ---- Path B: Windows pangowin32 backend (GDI) ----
 #ifdef _WIN32

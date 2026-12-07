@@ -555,10 +555,10 @@ IconConfig default_icon_config() {
 
 std::string user_config_path() {
 #ifdef _WIN32
-  return RuntimeEnv::localAppDataDir() + "/sv-dashboard-gtk/sv-dashboard.json";
+  return RuntimeEnv::localAppDataDir() + "/desk-topper/desk-topper.json";
 #else
   const char* cfg_dir = g_get_user_config_dir();
-  return std::string(cfg_dir ? cfg_dir : ".") + "/sv-dashboard-gtk/sv-dashboard.json";
+  return std::string(cfg_dir ? cfg_dir : ".") + "/desk-topper/desk-topper.json";
 #endif
 }
 
@@ -582,13 +582,13 @@ std::vector<std::string> default_config_candidates() {
   std::vector<std::string> paths;
   const gchar* const* data_dirs = g_get_system_data_dirs();
   for (size_t i = 0; data_dirs && data_dirs[i]; ++i) {
-    paths.emplace_back(std::string(data_dirs[i]) + "/sv-dashboard-gtk/sv-dashboard.json");
+    paths.emplace_back(std::string(data_dirs[i]) + "/desk-topper/desk-topper.json");
   }
   const std::string bin_dir = exe_dir();
-  paths.emplace_back(bin_dir + "/../share/sv-dashboard-gtk/sv-dashboard.json");
-  paths.emplace_back(bin_dir + "/share/sv-dashboard-gtk/sv-dashboard.json");
+  paths.emplace_back(bin_dir + "/../share/desk-topper/desk-topper.json");
+  paths.emplace_back(bin_dir + "/share/desk-topper/desk-topper.json");
   if (char* cwd = g_get_current_dir()) {
-    paths.emplace_back(std::string(cwd) + "/assets/sv-dashboard.json");
+    paths.emplace_back(std::string(cwd) + "/assets/desk-topper.json");
     g_free(cwd);
   }
   return paths;
@@ -628,7 +628,7 @@ void copy_default_config_if_missing(const std::string& source, const std::string
 }
 
 IconConfig load_icon_config() {
-  const char* env_path = g_getenv("SV_DASHBOARD_CONFIG");
+  const char* env_path = g_getenv("DESK_TOPPER_CONFIG");
   const std::string user_config = user_config_path();
   std::string config_path;
   std::string fallback;
@@ -648,11 +648,11 @@ IconConfig load_icon_config() {
     if (g_file_test(env_path, G_FILE_TEST_EXISTS)) {
       config_path = env_path;
     } else if (g_file_test(user_config.c_str(), G_FILE_TEST_EXISTS)) {
-      fallback_reasons.push_back("SV_DASHBOARD_CONFIG was set but file does not exist at " +
+      fallback_reasons.push_back("DESK_TOPPER_CONFIG was set but file does not exist at " +
                                  std::string(env_path));
       config_path = user_config;
     } else if (fallback.empty()) {
-      fallback_reasons.push_back("SV_DASHBOARD_CONFIG was set but file does not exist at " +
+      fallback_reasons.push_back("DESK_TOPPER_CONFIG was set but file does not exist at " +
                                  std::string(env_path));
       fallback = find_default_config_path();
       if (!fallback.empty()) {
@@ -661,7 +661,7 @@ IconConfig load_icon_config() {
         fallback_reasons.push_back("No default config found in system data directories or bundled assets");
       }
     } else {
-      fallback_reasons.push_back("SV_DASHBOARD_CONFIG was set but file does not exist at " +
+      fallback_reasons.push_back("DESK_TOPPER_CONFIG was set but file does not exist at " +
                                  std::string(env_path));
       config_path = fallback;
     }

@@ -1,4 +1,4 @@
-project('sv-dashboard-gtk', 'cpp',
+project('desk-topper', 'cpp',
   version: '0.2.0',
   default_options: ['warning_level=3', 'cpp_std=c++20'])
 
@@ -21,7 +21,7 @@ sources = files(
   'src/FontRegistry.cpp'
 )
 
-executable('sv-dashboard',
+executable('desk-topper',
   sources: sources,
   include_directories: include_directories('src'),
   dependencies: [gtkmm, fc, pangoft2],
@@ -29,8 +29,8 @@ executable('sv-dashboard',
 
 # Install bundled fonts (script populates assets/fonts before build in CI)
 install_subdir('assets/fonts',
-  install_dir: join_paths(get_option('datadir'), 'sv-dashboard-gtk', 'fonts'),
+  install_dir: join_paths(get_option('datadir'), 'desk-topper', 'fonts'),
   strip_directory: true)
 
-install_data('assets/sv-dashboard.json',
-  install_dir: join_paths(get_option('datadir'), 'sv-dashboard-gtk'))
+install_data('assets/desk-topper.json',
+  install_dir: join_paths(get_option('datadir'), 'desk-topper'))
