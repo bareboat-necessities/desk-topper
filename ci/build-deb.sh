@@ -34,6 +34,13 @@ if [ -n "${DEBIAN_SUITE:-}${DEBIAN_ARCHITECTURE:-}" ]; then
     esac
 fi
 
+apt-get update -qq
+build_tools=(devscripts equivs build-essential)
+if [ -n "${DEBIAN_SUITE:-}" ] && [ "$architecture" = amd64 ]; then
+    build_tools+=(git)
+fi
+apt-get install -y -qq --no-install-recommends "${build_tools[@]}" >/dev/null
+
 upstream_version=$(dpkg-parsechangelog -S Version)
 meson_version=$(sed -n "s/^ *version: '\([^']*\)',.*/\1/p" meson.build)
 if [ "$meson_version" != "$upstream_version" ]; then
@@ -41,12 +48,6 @@ if [ "$meson_version" != "$upstream_version" ]; then
     exit 1
 fi
 
-apt-get update -qq
-build_tools=(devscripts equivs build-essential)
-if [ -n "${DEBIAN_SUITE:-}" ] && [ "$architecture" = amd64 ]; then
-    build_tools+=(git)
-fi
-apt-get install -y -qq --no-install-recommends "${build_tools[@]}" >/dev/null
 mk-build-deps --install --remove \
     --tool "apt-get -y -qq --no-install-recommends -o Debug::pkgProblemResolver=yes" debian/control
 
