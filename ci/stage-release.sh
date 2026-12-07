@@ -68,11 +68,26 @@ for suite in bookworm trixie; do
                 echo "Source package metadata disagrees with the $suite build target" >&2
                 exit 1
             fi
+            # GitHub renames '+' in asset names, but the .dsc names its source
+            # archive, so ship the pair in one tar that keeps their filenames.
             source_payload="$scratch/source-$suite"
             dpkg-deb -x "$source_package" "$source_payload"
+            source_name="desk-topper_${package_version}_debian-source"
+            mkdir "$scratch/$source_name"
             for extension in dsc tar.xz; do
-                stage_args+=(--asset "$source_payload/usr/src/desk-topper/desk-topper_${package_version}.$extension")
+                cp "$source_payload/usr/src/desk-topper/desk-topper_${package_version}.$extension" \
+                    "$scratch/$source_name/"
             done
+            if ! dpkg-source -x "$scratch/$source_name/desk-topper_${package_version}.dsc" \
+                "$scratch/extract-$suite" >/dev/null ||
+                [ "$(dpkg-parsechangelog -l "$scratch/extract-$suite/debian/changelog" -S Version)" != "$package_version" ]; then
+                echo "Debian source files in $source_package do not extract at $package_version" >&2
+                exit 1
+            fi
+            tar --create --file "$scratch/$source_name.tar" --directory "$scratch" \
+                --sort=name --format=gnu --mtime="@$source_epoch" --owner=0 --group=0 \
+                --numeric-owner --mode=u=rw,go=r,a+X "$source_name"
+            stage_args+=(--asset "$scratch/$source_name.tar")
             cp "$source_package" "$scratch/$suite/"
         fi
     done

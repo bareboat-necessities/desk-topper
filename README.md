@@ -65,9 +65,17 @@ To release:
    `embarcos-pkg.json`.
 2. After it is merged, tag that commit on `main` with `vX.Y.Z` and push the
    tag. CI stages and verifies every package, creates a draft release, uploads
-   the packages, Debian source files, `.buildinfo` files, debug symbols and the
-   Windows zip, then `SHA256SUMS` and `debian-packages.json`, and publishes the
-   release.
+   the packages, `.buildinfo` files, debug symbols, the Windows zip and one
+   `*_debian-source.tar` per suite, then `SHA256SUMS` and
+   `debian-packages.json`, and publishes the release.
+
+Each `*_debian-source.tar` holds the suite's `.dsc` and `.tar.xz` under their
+original names, since GitHub renames `+` in asset names to `.`:
+
+```bash
+tar -xf desk-topper_0.4.0.deb12u1.*_debian-source.tar
+dpkg-source -x desk-topper_*_debian-source/desk-topper_*.dsc
+```
 
 A failed publish can be re-run: identical assets are reused, a draft receives
 missing assets, and changed bytes need a new version.
