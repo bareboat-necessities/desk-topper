@@ -461,6 +461,22 @@ class PublisherTests(unittest.TestCase):
         release.publish(self.publish_args, api)
         self.assertFalse([event for event in api.events if event[0] not in {"verify-tag", "digest"}])
 
+    def test_stage_upgrade_check_skips_only_complete_releases(self):
+        release.stage(self.flags)
+        manifest = json.loads((self.staged / release.MANIFEST).read_bytes())
+        api = FakeGitHub()
+        api.published = [self.earlier_manifest("1.0.1-1+debSUITEu1+202612031000")]
+        with self.assertRaisesRegex(release.ReleaseError, "does not upgrade"):
+            release.check_release_upgrades(api, manifest)
+        api.release = {"id": 7, "draft": True, "prerelease": False}
+        api.uploaded[release.MANIFEST] = {"id": 1, "name": release.MANIFEST, "state": "uploaded"}
+        with self.assertRaisesRegex(release.ReleaseError, "does not upgrade"):
+            release.check_release_upgrades(api, manifest)
+        api.release["draft"] = False
+        api.events.clear()
+        self.assertEqual(release.check_release_upgrades(api, manifest), 0)
+        self.assertNotIn("published-manifests", [event[0] for event in api.events])
+
     def test_short_download_is_retryable(self):
         api = release.GitHub("https://github.com/bareboat-necessities/example", "fixture-token")
 

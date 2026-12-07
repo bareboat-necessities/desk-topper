@@ -608,6 +608,19 @@ def has_visible_manifest(api, release):
     return asset is not None and asset["state"] == "uploaded"
 
 
+def check_release_upgrades(api, manifest):
+    """Apply the upgrade gate to any run that can make this tag's manifest visible.
+
+    Rerunning a complete public release only verifies it, so a later release
+    must not stop the rerun.
+    """
+    tag = manifest["tag"]
+    if has_visible_manifest(api, api.find_release(tag)):
+        print(f"Release {tag} already has its package manifest; skipping the upgrade check")
+        return 0
+    return check_upgrades(manifest, api.published_manifests(tag))
+
+
 def check_inventory(api, release_id, expected):
     """Refuse to publish a draft holding anything but the verified assets."""
     actual = {asset["name"] for asset in api.assets(release_id)}
@@ -669,10 +682,7 @@ def publish(args, api=None, marker=None):
         api.verify_tag(tag, manifest["source_commit"])
 
     api.verify_tag(tag, manifest["source_commit"])
-    # Rerunning a complete public release only verifies it. Any run that can
-    # make a manifest visible must upgrade every earlier public release.
-    if not has_visible_manifest(api, api.find_release(tag)):
-        check_upgrades(manifest, api.published_manifests(tag))
+    check_release_upgrades(api, manifest)
     expected_release_id = getattr(args, "existing_release_id", None)
     if expected_release_id is None:
         release = find_or_create_draft(api, manifest, args.title or tag, notes)
@@ -772,7 +782,7 @@ def main():
             token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
             fail_unless(token, "Set GH_TOKEN or GITHUB_TOKEN to read earlier releases")
             api = GitHub(manifest["repository"], token)
-            check_upgrades(manifest, api.published_manifests(manifest["tag"]))
+            check_release_upgrades(api, manifest)
         else:
             publish(args, marker=marker)
     except (ReleaseError, OSError, ValueError, subprocess.SubprocessError) as error:
