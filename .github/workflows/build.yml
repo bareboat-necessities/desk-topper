@@ -245,20 +245,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up MSYS2 (MINGW64)
+      - name: Set up MSYS2 (UCRT64)
         uses: msys2/setup-msys2@v2
         with:
-          msystem: MINGW64
+          msystem: UCRT64
           update: true
           install: >-
-            mingw-w64-x86_64-gcc
-            mingw-w64-x86_64-pkgconf
-            mingw-w64-x86_64-gtkmm3
-            mingw-w64-x86_64-meson
-            mingw-w64-x86_64-ninja
-            mingw-w64-x86_64-fontconfig
-            mingw-w64-x86_64-curl
-            mingw-w64-x86_64-python
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-gtkmm3
+            mingw-w64-ucrt-x86_64-meson
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-fontconfig
+            mingw-w64-ucrt-x86_64-curl
+            mingw-w64-ucrt-x86_64-python
             unzip
             p7zip
             git
@@ -304,39 +304,39 @@ jobs:
           cp -f assets/desk-topper.json dist/share/desk-topper/assets/desk-topper.json
           
           # Ship gdbus.exe so GIO does not pick up Cygwin's gdbus.exe
-          cp -f /mingw64/bin/gdbus.exe dist/ || true
+          cp -f /ucrt64/bin/gdbus.exe dist/ || true
           
           # Copy dependent DLLs (app + gdbus)
           copy_deps () {
             local bin="$1"
             [ -f "$bin" ] || return 0
-            ldd "$bin" | awk '{print $3}' | grep -E "^/mingw64/bin/.*\.dll$" | sort -u | while read -r d; do
+            ldd "$bin" | awk '{print $3}' | grep -E "^/ucrt64/bin/.*\.dll$" | sort -u | while read -r d; do
               [ -f "$d" ] && cp -f "$d" dist/
             done
           }
 
           copy_deps build/desk-topper.exe
-          copy_deps /mingw64/bin/gdbus.exe
+          copy_deps /ucrt64/bin/gdbus.exe
           
           # GLib spawn helpers (recommended on Windows)
-          cp -f /mingw64/bin/gspawn-win64-helper.exe dist/ || true
-          cp -f /mingw64/bin/gspawn-win64-helper-console.exe dist/ || true
+          cp -f /ucrt64/bin/gspawn-win64-helper.exe dist/ || true
+          cp -f /ucrt64/bin/gspawn-win64-helper-console.exe dist/ || true
           
           # GLib schemas (GSettings)
           mkdir -p dist/share/glib-2.0/schemas
-          cp -r /mingw64/share/glib-2.0/schemas/* dist/share/glib-2.0/schemas/
-          /mingw64/bin/glib-compile-schemas dist/share/glib-2.0/schemas
+          cp -r /ucrt64/share/glib-2.0/schemas/* dist/share/glib-2.0/schemas/
+          /ucrt64/bin/glib-compile-schemas dist/share/glib-2.0/schemas
           
           # gdk-pixbuf loaders + cache
           mkdir -p dist/lib/gdk-pixbuf-2.0/2.10.0/loaders
-          cp -r /mingw64/lib/gdk-pixbuf-2.0/2.10.0/loaders/* dist/lib/gdk-pixbuf-2.0/2.10.0/loaders/
-          /mingw64/bin/gdk-pixbuf-query-loaders > dist/lib/gdk-pixbuf-2.0/2.10.0/loaders.cache
+          cp -r /ucrt64/lib/gdk-pixbuf-2.0/2.10.0/loaders/* dist/lib/gdk-pixbuf-2.0/2.10.0/loaders/
+          /ucrt64/bin/gdk-pixbuf-query-loaders > dist/lib/gdk-pixbuf-2.0/2.10.0/loaders.cache
           
           # Fontconfig config (required for portable fontconfig usage)
-          cp -r /mingw64/etc/fonts dist/etc/
+          cp -r /ucrt64/etc/fonts dist/etc/
 
           # Fontconfig config (required for portable fontconfig usage)
-          cp -r /mingw64/etc/fonts dist/etc/
+          cp -r /ucrt64/etc/fonts dist/etc/
           
           # Fontconfig cache fixes (Windows portable)
           
