@@ -33,7 +33,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y \
             meson ninja-build pkg-config \
-            libgtkmm-3.0-dev libfontconfig1-dev libjson-glib-dev \
+            libgtkmm-3.0-dev libfontconfig1-dev \
             curl unzip python3 \
             dpkg-dev fakeroot apt-utils
 
@@ -147,7 +147,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y \
             meson ninja-build pkg-config \
-            libgtkmm-3.0-dev libfontconfig1-dev libjson-glib-dev \
+            libgtkmm-3.0-dev libfontconfig1-dev \
             curl unzip python3 \
             dpkg-dev fakeroot apt-utils
 
@@ -257,7 +257,6 @@ jobs:
             mingw-w64-x86_64-meson
             mingw-w64-x86_64-ninja
             mingw-w64-x86_64-fontconfig
-            mingw-w64-x86_64-json-glib
             mingw-w64-x86_64-curl
             mingw-w64-x86_64-python
             unzip
