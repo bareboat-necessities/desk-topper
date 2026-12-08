@@ -29,8 +29,7 @@ jobs:
             echo 'The expected source commit is no longer at the head of main.' >&2
             exit 1
           fi
-          tagged_commit=$(gh api "$repo/git/ref/tags/$RELEASE_TAG" --jq '.object.sha' 2>/dev/null || true)
-          if [[ -z "$tagged_commit" ]]; then
+          if ! tagged_commit=$(gh api "$repo/git/ref/tags/$RELEASE_TAG" --jq '.object.sha' 2>/dev/null); then
             tagged_commit=$(gh api --method POST "$repo/git/refs" \
               -f ref="refs/tags/$RELEASE_TAG" -f sha="$SOURCE_COMMIT" --jq '.object.sha')
           fi
