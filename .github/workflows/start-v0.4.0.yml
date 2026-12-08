@@ -1,0 +1,41 @@
+name: Start Desk Topper v0.4.0 release
+
+on:
+  push:
+    branches: [release/start-v0.4.0]
+    paths: [.github/workflows/start-v0.4.0.yml]
+
+permissions: {}
+
+jobs:
+  start:
+    if: github.repository == 'bareboat-necessities/desk-topper'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: write
+    steps:
+      - name: Tag the reviewed source and dispatch the existing build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_COMMIT: 6d2abf1254d271e0aa4284cb3e8d1f8d15f86631
+          RELEASE_TAG: v0.4.0
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          main_commit=$(gh api "$repo/git/ref/heads/main" --jq '.object.sha')
+          if [[ "$main_commit" != "$SOURCE_COMMIT" ]]; then
+            echo 'The expected source commit is no longer at the head of main.' >&2
+            exit 1
+          fi
+          tagged_commit=$(gh api "$repo/git/ref/tags/$RELEASE_TAG" --jq '.object.sha' 2>/dev/null || true)
+          if [[ -z "$tagged_commit" ]]; then
+            tagged_commit=$(gh api --method POST "$repo/git/refs" \
+              -f ref="refs/tags/$RELEASE_TAG" -f sha="$SOURCE_COMMIT" --jq '.object.sha')
+          fi
+          if [[ "$tagged_commit" != "$SOURCE_COMMIT" ]]; then
+            echo 'The advertised tag points to a different commit.' >&2
+            exit 1
+          fi
+          gh workflow run build.yml --repo "$GITHUB_REPOSITORY" --ref "$RELEASE_TAG"
